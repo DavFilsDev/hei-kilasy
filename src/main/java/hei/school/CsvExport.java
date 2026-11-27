@@ -25,7 +25,7 @@ public class CsvExport {
     public ResponseEntity<String> export() {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 "SELECT st.reference, st.full_name, st.email, st.cohort, e.title, e.deadline, s.submitted_at, s.raw_points, e.max_points, "
-                        + "(s.submitted_at::date > e.deadline) AS late "
+                        + "(e.deadline IS NOT NULL AND s.submitted_at::date > e.deadline) AS late "
                         + "FROM submission s JOIN student st ON st.id = s.student_id JOIN exercise e ON e.id = s.exercise_id "
                         + "ORDER BY st.full_name, e.deadline");
 
@@ -37,7 +37,7 @@ public class CsvExport {
                 BigDecimal penalized = GradeReport.penalizedGrade(
                         (BigDecimal) row.get("raw_points"),
                         (BigDecimal) row.get("max_points"),
-                        ((Date) row.get("deadline")).toLocalDate(),
+                        row.get("deadline") == null ? null : ((Date) row.get("deadline")).toLocalDate(),
                         ((Timestamp) row.get("submitted_at")).toLocalDateTime());
                 note = penalized.toPlainString().replace('.', ',');
             }
