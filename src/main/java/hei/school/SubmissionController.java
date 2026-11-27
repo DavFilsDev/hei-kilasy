@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,9 @@ public class SubmissionController {
 
     @Autowired
     private JavaMailSender mailSender;
+
+    @Autowired
+    private KilasyApplication.SmsSender smsSender;
 
     @PostMapping("/exercises/{id}/submissions")
     public ResponseEntity<?> submit(@PathVariable long id, @RequestBody Map<String, Object> body) {
@@ -156,6 +160,17 @@ public class SubmissionController {
         message.setText(text);
         mailSender.send(message);
         System.out.println("Email de note envoyé à " + row.get("email"));
+
+        String phone = (String) row.get("phone");
+        if (phone != null && !phone.isBlank()) {
+            String sms = "Votre note pour « " + title + " » est disponible : "
+                    + String.format(Locale.FRANCE, "%.1f", grade) + "/20.";
+            try {
+                smsSender.send(phone, sms);
+            } catch (Exception ex) {
+                System.out.println("[SMS] envoi impossible, note conservée : " + ex.getMessage());
+            }
+        }
 
         Map<String, Object> result = new HashMap<>();
         result.put("id", id);
